@@ -22,6 +22,10 @@ public class Video {
     }
 
     public Video(String title, String url, int durationSeconds) {
+        update(title, url, durationSeconds);
+    }
+
+    public void update(String title, String url, int durationSeconds) {
         this.title = title;
         this.url = url;
         this.durationSeconds = durationSeconds;
