@@ -24,6 +24,10 @@ public class PodcastEpisode {
 
     public PodcastEpisode(int episodeNumber, String title, String audioUrl, int durationSeconds) {
         this.episodeNumber = episodeNumber;
+        update(title, audioUrl, durationSeconds);
+    }
+
+    public void update(String title, String audioUrl, int durationSeconds) {
         this.title = title;
         this.audioUrl = audioUrl;
         this.durationSeconds = durationSeconds;

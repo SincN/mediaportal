@@ -43,6 +43,10 @@ public class Podcast {
         return title;
     }
 
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
     public List<PodcastEpisode> getEpisodes() {
         return episodes;
     }
