@@ -25,6 +25,10 @@ public class Article {
     }
 
     public Article(String title, String content, String author, LocalDate publicationDate) {
+        update(title, content, author, publicationDate);
+    }
+
+    public void update(String title, String content, String author, LocalDate publicationDate) {
         this.title = title;
         this.content = content;
         this.author = author;
