@@ -1,10 +1,12 @@
 package mediaportal.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import mediaportal.entity.Podcast;
 
 import java.util.List;
 
 public record PodcastResponse(Long id, String title, List<Episode> episodes) {
+    @Schema(name = "EpisodeResponse")
     public record Episode(Long id, int episodeNumber, String title, String audioUrl, int durationSeconds) {
     }
 
