@@ -1,5 +1,6 @@
 package mediaportal.controller;
 
+import jakarta.validation.Valid;
 import mediaportal.dto.ArticleRequest;
 import mediaportal.dto.ArticleResponse;
 import mediaportal.service.ArticleService;
@@ -30,12 +31,12 @@ public class ArticleController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ArticleResponse create(@RequestBody ArticleRequest request) {
+    public ArticleResponse create(@Valid @RequestBody ArticleRequest request) {
         return service.create(request);
     }
 
     @PutMapping("/{id}")
-    public ArticleResponse update(@PathVariable Long id, @RequestBody ArticleRequest request) {
+    public ArticleResponse update(@PathVariable Long id, @Valid @RequestBody ArticleRequest request) {
         return service.update(id, request);
     }
 
