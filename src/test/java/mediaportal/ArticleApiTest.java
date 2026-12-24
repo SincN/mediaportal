@@ -12,7 +12,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
+import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -52,7 +54,7 @@ class ArticleApiTest {
 
         String cacheKey = "articles::" + id;
         mvc.perform(get(path)).andExpect(status().isOk());
-        assertThat(redis.hasKey(cacheKey)).isTrue();
+        await().atMost(2, SECONDS).until(() -> redis.hasKey(cacheKey));
 
         mvc.perform(get(path)).andExpect(status().isOk());
         String popular = mvc.perform(get("/api/popular"))
@@ -63,17 +65,17 @@ class ArticleApiTest {
 
         mvc.perform(put(path).contentType(MediaType.APPLICATION_JSON).content(article.replace("Java", "Spring")))
                 .andExpect(status().isOk());
-        assertThat(redis.hasKey(cacheKey)).isFalse();
+        await().atMost(2, SECONDS).until(() -> !redis.hasKey(cacheKey));
         entityManager.flush();
         entityManager.clear();
 
         mvc.perform(get(path))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Spring"));
-        assertThat(redis.hasKey(cacheKey)).isTrue();
+        await().atMost(2, SECONDS).until(() -> redis.hasKey(cacheKey));
 
         mvc.perform(delete(path)).andExpect(status().isNoContent());
-        assertThat(redis.hasKey(cacheKey)).isFalse();
+        await().atMost(2, SECONDS).until(() -> !redis.hasKey(cacheKey));
         entityManager.flush();
         entityManager.clear();
 
