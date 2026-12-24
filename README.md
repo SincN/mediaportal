@@ -1,81 +1,82 @@
 # Медиапортал
 
-REST API для статей, видео и подкастов на Spring Boot и PostgreSQL. Эпизоды можно добавлять, редактировать и удалять в одном запросе на обновление подкаста.
+REST API для статей, видео и подкастов. Spring Boot, PostgreSQL и Redis.
 
-## Как запустить
+## Запуск
 
-Для запуска нужен Docker с Compose. Команда выполняется из корня проекта.
+Для запуска из корня проекта нужен Docker с Compose.
 
 ```sh
 docker compose up --build -d
 ```
 
-Базовый адрес API — `http://localhost:8080`. Документация доступна в [Swagger UI](http://localhost:8080/swagger-ui/index.html) и в формате [OpenAPI JSON](http://localhost:8080/v3/api-docs).
+[Swagger UI](http://localhost:8080/swagger-ui/index.html) · [OpenAPI JSON](http://localhost:8080/v3/api-docs) · API — `http://localhost:8080`
 
-Если порт 5432 уже занят локальным PostgreSQL, перед запуском скопируйте [.env.example](.env.example) в `.env` и укажите `DB_PORT=5433`. Порт приложения задаётся там же через `APP_PORT`.
+Если порт занят, нужно скопировать [.env.example](.env.example) в `.env` и изменить `APP_PORT`, `DB_PORT` или `REDIS_PORT`.
 
-Для остановки выполните `docker compose down`. Данные сохраняются в томе PostgreSQL.
+Остановка приложения с сохранением данных PostgreSQL — `docker compose down`.
 
-## Как проверить
+## API
 
-Импортируйте [коллекцию Postman](mediaportal.postman_collection.json) и выберите **Run collection**, чтобы выполнить все 16 запросов. Коллекция автоматически подставляет ID и удаляет созданные записи в конце каждого сценария. Если порт приложения изменился, обновите `baseUrl` в коллекции.
+Формат данных — JSON. Вместо `{type}` используется `articles`, `videos` или `podcasts`.
 
-Если установлен Node.js с `npx`, после запуска приложения можно прогнать коллекцию через Newman из корня проекта.
+| Метод | Путь | Действие |
+|---|---|---|
+| GET | `/api/{type}` | Получить список |
+| POST | `/api/{type}` | Создать материал |
+| GET | `/api/{type}/{id}` | Получить материал и засчитать просмотр |
+| PUT | `/api/{type}/{id}` | Обновить материал |
+| DELETE | `/api/{type}/{id}` | Удалить материал |
+| GET | `/api/popular` | Получить топ-10 по просмотрам с начала дня по Москве |
+
+## Проверка API
+
+[Коллекцию Postman](mediaportal.postman_collection.json) можно запустить через **Run collection** или через Newman (нужен Node.js с `npx`).
 
 ```sh
 npx --yes newman@6 run mediaportal.postman_collection.json
 ```
 
-### Пример обновления эпизода
+Ожидаемый результат — 16 запросов, 26 проверок, 0 ошибок. При смене порта приложения необходимо обновить `baseUrl` в коллекции.
 
-В Swagger UI создайте подкаст через `POST /api/podcasts`.
+### Пример в Swagger UI
 
-```json
-{
-  "title": "PostgreSQL на практике",
-  "episodes": [
-    {
-      "episodeNumber": 7,
-      "title": "Как работают индексы B-tree",
-      "audioUrl": "https://example.org/postgresql/07-btree.mp3",
-      "durationSeconds": 300
-    }
-  ]
-}
-```
+1. Создать подкаст через `POST /api/podcasts`.
 
-Подставьте `id` подкаста из ответа в `PUT /api/podcasts/{id}`. Отправьте тот же JSON, изменив `durationSeconds` с 300 на 420. Запрос `GET /api/podcasts/{id}` вернёт седьмой выпуск с прежним ID и новой длительностью в 420 секунд.
+   ```json
+   {
+     "title": "PostgreSQL на практике",
+     "episodes": [
+       {"episodeNumber": 7, "title": "Индексы B-tree", "audioUrl": "https://example.org/7.mp3", "durationSeconds": 300}
+     ]
+   }
+   ```
 
-PUT заменяет весь список эпизодов. Сервис сопоставляет выпуски по `episodeNumber` внутри подкаста. Если номер повторяется, API вернёт `400`. Пустой список `"episodes": []` удалит все выпуски и сохранит сам подкаст.
-
-### Рейтинг и кеширование
-
-`GET /api/popular` возвращает до 10 самых просматриваемых материалов за сегодня. Просмотры статей, видео и подкастов хранятся в одном Sorted Set в Redis. В полночь по Москве рейтинг обнуляется.
-
-Если ответ уже есть в кеше, Spring пропускает `getById`. Поэтому просмотры считаем в контроллере, чтобы учесть и повторные запросы.
-
-Redis хранит ответ 10 минут. При обновлении или удалении материала приложение очищает его кеш. Удалённый материал также пропадает из рейтинга.
+2. В `PUT /api/podcasts/{id}` подставить ID подкаста и отправить тот же JSON с `"durationSeconds": 420`.
+3. Через `GET /api/podcasts/{id}` проверить, что ID выпуска сохранился, а длительность стала 420 секунд.
 
 ## Тесты
 
-Для тестов нужны JDK 21, PostgreSQL и Redis. Оба сервиса можно запустить командой `docker compose up -d --wait db redis`. Если порт 6379 занят, задайте `REDIS_PORT` в `.env`.
+- 7 модульных тестов проверяют логику сервисов, в том числе обновление эпизодов по номеру и обработку отсутствующих записей.
+- 9 интеграционных тестов проверяют запуск Spring, CRUD через API, ответы `400` и `404`, сохранение и удаление эпизодов в PostgreSQL, кеш и подсчёт просмотров в Redis.
 
+Для локального запуска нужен JDK 21.
+
+- Если сервисы ещё не запущены — `docker compose up -d --wait db redis`
 - Linux / macOS — `sh mvnw test`
-- Windows (PowerShell) — `.\mvnw.cmd test`
+- Windows PowerShell — `.\mvnw.cmd test`
+
+Тесты и коллекция Postman также запускаются в [GitHub Actions](https://github.com/SincN/mediaportal/actions/workflows/ci.yml).
 
 ## Где что реализовано
 
-| Требование | Где смотреть |
+| Требование | Код |
 |---|---|
-| CRUD статей, видео и подкастов | [Контроллеры](src/main/java/mediaportal/controller) принимают HTTP-запросы, [сервисы](src/main/java/mediaportal/service) выполняют операции с контентом |
-| Внедрение зависимостей через конструктор | Например, Spring передаёт в [ArticleController](src/main/java/mediaportal/controller/ArticleController.java) два сервиса — `ArticleService` и `PopularityService`. Сам [ArticleService](src/main/java/mediaportal/service/ArticleService.java) получает `ArticleRepository` |
-| Валидация и обработка ошибок | [DTO запросов и ответов](src/main/java/mediaportal/dto), [ApiExceptionHandler](src/main/java/mediaportal/exception/ApiExceptionHandler.java) |
-| PostgreSQL, JPA и Flyway | [Миграции](src/main/resources/db/migration), [сущности](src/main/java/mediaportal/entity) и [репозитории](src/main/java/mediaportal/repository) |
-| Подкасты и эпизоды | Связь описана в [Podcast](src/main/java/mediaportal/entity/Podcast.java), обновление выпусков по номеру — в [PodcastService](src/main/java/mediaportal/service/PodcastService.java) |
-| Модульные и интеграционные тесты | [Тесты сервисов](src/test/java/mediaportal/service), [тесты API и репозитория](src/test/java/mediaportal) |
-| Запуск в Docker | [Dockerfile](Dockerfile) и [compose.yaml](compose.yaml) |
-| Документация и проверка API | [Swagger UI](http://localhost:8080/swagger-ui/index.html) после запуска, [коллекция Postman](mediaportal.postman_collection.json) |
-| Redis (дополнительное задание) | Дневной топ-10 через Sorted Set в [PopularityService](src/main/java/mediaportal/service/PopularityService.java). Кеширование и сброс кеша через `@Cacheable` и `@CacheEvict` в сервисах, например в [ArticleService](src/main/java/mediaportal/service/ArticleService.java) |
+| CRUD и внедрение зависимостей через конструктор | [Контроллеры](src/main/java/mediaportal/controller), [сервисы](src/main/java/mediaportal/service), [репозитории](src/main/java/mediaportal/repository) |
+| Валидация и ошибки | [DTO](src/main/java/mediaportal/dto), [ApiExceptionHandler](src/main/java/mediaportal/exception/ApiExceptionHandler.java) |
+| PostgreSQL и JPA | [Миграции Flyway](src/main/resources/db/migration), [сущности](src/main/java/mediaportal/entity) |
+| Redis | [Топ-10 за день по Москве](src/main/java/mediaportal/service/PopularityService.java) через Sorted Set, [кеш на 10 минут](src/main/java/mediaportal/service/ArticleService.java) |
+| Тесты | [Модульные](src/test/java/mediaportal/service), [интеграционные](src/test/java/mediaportal) |
 
 ### Зависимости Maven
 
