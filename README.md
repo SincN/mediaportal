@@ -20,6 +20,12 @@ docker compose up --build -d
 
 Импортируйте [коллекцию Postman](mediaportal.postman_collection.json) и выберите **Run collection**, чтобы выполнить все 16 запросов. Коллекция автоматически подставляет ID и удаляет созданные записи в конце каждого сценария. Если порт приложения изменился, обновите `baseUrl` в коллекции.
 
+Если установлен Node.js с `npx`, после запуска приложения можно прогнать коллекцию через Newman из корня проекта.
+
+```sh
+npx --yes newman@6 run mediaportal.postman_collection.json
+```
+
 ### Пример обновления эпизода
 
 В Swagger UI создайте подкаст через `POST /api/podcasts`.
