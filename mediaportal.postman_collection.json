@@ -151,6 +151,25 @@
           ]
         },
         {
+          "name": "Популярные материалы за сегодня",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/popular"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Не больше 10 материалов\", () => pm.expect(pm.response.json().length).to.be.at.most(10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Удалить",
           "request": {
             "method": "DELETE",

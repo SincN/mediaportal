@@ -6,6 +6,8 @@ import mediaportal.entity.Podcast;
 import mediaportal.entity.PodcastEpisode;
 import mediaportal.exception.NotFoundException;
 import mediaportal.repository.PodcastRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +30,7 @@ public class PodcastService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable("podcasts")
     public PodcastResponse getById(Long id) {
         return PodcastResponse.from(findPodcast(id));
     }
@@ -38,6 +41,7 @@ public class PodcastService {
         return PodcastResponse.from(repository.save(podcast));
     }
 
+    @CacheEvict(value = "podcasts", key = "#id")
     public PodcastResponse update(Long id, PodcastRequest request) {
         Podcast podcast = findPodcast(id);
         podcast.setTitle(request.title());
@@ -46,6 +50,7 @@ public class PodcastService {
         return PodcastResponse.from(podcast);
     }
 
+    @CacheEvict("podcasts")
     public void delete(Long id) {
         repository.delete(findPodcast(id));
     }

@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import mediaportal.dto.VideoRequest;
 import mediaportal.dto.VideoResponse;
 import mediaportal.service.VideoService;
+import mediaportal.service.PopularityService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,9 +18,11 @@ import java.util.List;
 public class VideoController {
 
     private final VideoService service;
+    private final PopularityService popularity;
 
-    public VideoController(VideoService service) {
+    public VideoController(VideoService service, PopularityService popularity) {
         this.service = service;
+        this.popularity = popularity;
     }
 
     @GetMapping
@@ -31,7 +34,9 @@ public class VideoController {
     @GetMapping("/{id}")
     @Operation(summary = "Получить видео")
     public VideoResponse getById(@PathVariable Long id) {
-        return service.getById(id);
+        VideoResponse response = service.getById(id);
+        popularity.recordView("video", id);
+        return response;
     }
 
     @PostMapping
@@ -52,5 +57,6 @@ public class VideoController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         service.delete(id);
+        popularity.remove("video", id);
     }
 }

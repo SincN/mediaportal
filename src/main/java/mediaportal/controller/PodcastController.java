@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import mediaportal.dto.PodcastRequest;
 import mediaportal.dto.PodcastResponse;
 import mediaportal.service.PodcastService;
+import mediaportal.service.PopularityService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,9 +18,11 @@ import java.util.List;
 public class PodcastController {
 
     private final PodcastService service;
+    private final PopularityService popularity;
 
-    public PodcastController(PodcastService service) {
+    public PodcastController(PodcastService service, PopularityService popularity) {
         this.service = service;
+        this.popularity = popularity;
     }
 
     @GetMapping
@@ -31,7 +34,9 @@ public class PodcastController {
     @GetMapping("/{id}")
     @Operation(summary = "Получить подкаст")
     public PodcastResponse getById(@PathVariable Long id) {
-        return service.getById(id);
+        PodcastResponse response = service.getById(id);
+        popularity.recordView("podcast", id);
+        return response;
     }
 
     @PostMapping
@@ -53,5 +58,6 @@ public class PodcastController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         service.delete(id);
+        popularity.remove("podcast", id);
     }
 }

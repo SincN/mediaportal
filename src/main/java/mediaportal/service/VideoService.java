@@ -5,6 +5,8 @@ import mediaportal.dto.VideoResponse;
 import mediaportal.entity.Video;
 import mediaportal.exception.NotFoundException;
 import mediaportal.repository.VideoRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +25,7 @@ public class VideoService {
         return repository.findAll().stream().map(VideoResponse::from).toList();
     }
 
+    @Cacheable("videos")
     public VideoResponse getById(Long id) {
         return VideoResponse.from(findVideo(id));
     }
@@ -33,6 +36,7 @@ public class VideoService {
     }
 
     @Transactional
+    @CacheEvict(value = "videos", key = "#id")
     public VideoResponse update(Long id, VideoRequest request) {
         Video video = findVideo(id);
         video.update(request.title(), request.url(), request.durationSeconds());
@@ -40,6 +44,7 @@ public class VideoService {
     }
 
     @Transactional
+    @CacheEvict("videos")
     public void delete(Long id) {
         repository.delete(findVideo(id));
     }

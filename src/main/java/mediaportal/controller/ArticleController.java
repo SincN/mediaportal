@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import mediaportal.dto.ArticleRequest;
 import mediaportal.dto.ArticleResponse;
 import mediaportal.service.ArticleService;
+import mediaportal.service.PopularityService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,9 +18,11 @@ import java.util.List;
 public class ArticleController {
 
     private final ArticleService service;
+    private final PopularityService popularity;
 
-    public ArticleController(ArticleService service) {
+    public ArticleController(ArticleService service, PopularityService popularity) {
         this.service = service;
+        this.popularity = popularity;
     }
 
     @GetMapping
@@ -31,7 +34,9 @@ public class ArticleController {
     @GetMapping("/{id}")
     @Operation(summary = "Получить статью")
     public ArticleResponse getById(@PathVariable Long id) {
-        return service.getById(id);
+        ArticleResponse response = service.getById(id);
+        popularity.recordView("article", id);
+        return response;
     }
 
     @PostMapping
@@ -52,5 +57,6 @@ public class ArticleController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         service.delete(id);
+        popularity.remove("article", id);
     }
 }
